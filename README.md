@@ -80,6 +80,31 @@ npm run dev
 
 Frontend: `http://localhost:5173`
 
+## Deploy frontend and backend together on Vercel
+
+The root `vercel.json` defines two services: the Vite frontend (`app`) and the
+FastAPI backend (`backend`). Vercel routes `/api/...` and `/uploads/...` to the
+backend and all other paths to the frontend. The browser uses the same Vercel
+origin for API requests, so no production `VITE_API_BASE_URL` is needed.
+
+1. Import this repository into Vercel as one project and use the repository
+   root as the project root.
+2. Deploy with Vercel CLI 48.1.8 or newer, or use the Git integration. The
+   Vercel project configuration discovers both services from `vercel.json`.
+3. Check `https://YOUR-DEPLOYMENT/api/health` after the deployment completes.
+4. For local `vercel dev`, install the Node and Python dependencies and keep
+   `VITE_API_BASE_URL=http://localhost:8000` in the root `.env` when running
+   the Vite dev server outside Vercel.
+
+Vercel runs the FastAPI backend as serverless functions, not as a persistent
+server. This project currently uses in-memory SSE subscribers and background
+hotspot refresh tasks, SQLite persistence, and local uploads. Those features
+are not reliable across function instances or deployments; configure shared
+managed storage and a shared realtime service before relying on them in
+production. The backend also declares PyTorch in `backend/requirements.txt`;
+check the Vercel Python function bundle-size limit before deployment, since
+the dependency and model artifacts may exceed it.
+
 ## Live-alert demo over the LAN
 
 1. Start the backend, then open the dashboard in **two browser tabs** (same or different machines).
@@ -96,7 +121,7 @@ python -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
 
 | Variable | Default | Purpose |
 |---|---:|---|
-| `VITE_API_BASE_URL` | `http://localhost:8000` | Frontend → backend base URL |
+| `VITE_API_BASE_URL` | *(same origin)* | Frontend → backend base URL; set to `http://localhost:8000` for local Vite development |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed frontend origins (comma-separated) |
 | `ENABLE_EXPERIMENTAL_FUSION` | `false` | Proxy-based fusion; keep off for a defensible demo |
 | `ENABLE_RECONSTRUCTED_MODEL2` | `false` | Inferred Model 2 architecture; keep off until original class is supplied |
